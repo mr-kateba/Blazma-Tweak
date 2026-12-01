@@ -1,49 +1,43 @@
 <div dir="rtl">
 
 <p align="center">
-  <img src="branding/logo.svg" width="120" alt="شعار Blazma Tweak">
+  <img src="branding/logo.svg" width="96" alt="شعار Nakhla Tweak">
 </p>
 
-<h1 align="center">Blazma Tweak</h1>
+<h1 align="center">Nakhla Tweak</h1>
 
 <p align="center">
   أداة عربية لتحسين ويندوز والرام والألعاب، تشتغل من PowerShell بأمر واحد.<br>
-  كل تعديل ينحفظ قبل ما يتغيّر، وتقدر ترجّعه بضغطة.
+  كل تعديل ينحفظ قبل ما يتغيّر، وتقدر ترجّعه بضغطة.<br>
+  كانت تسمى Blazma Tweak سابقاً.
 </p>
 
 <p align="center">
-  <a href="https://github.com/mr-kateba/Blazma-Tweak/releases/latest"><img src="https://img.shields.io/github/v/release/mr-kateba/Blazma-Tweak?label=%D8%A7%D9%84%D8%A5%D8%B5%D8%AF%D8%A7%D8%B1&color=FF6D00" alt="الإصدار"></a>
+  <a href="https://github.com/mr-kateba/Blazma-Tweak/releases/latest"><img src="https://img.shields.io/github/v/release/mr-kateba/Blazma-Tweak?label=%D8%A7%D9%84%D8%A5%D8%B5%D8%AF%D8%A7%D8%B1&color=F5C518" alt="الإصدار"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/mr-kateba/Blazma-Tweak?label=%D8%A7%D9%84%D8%AA%D8%B1%D8%AE%D9%8A%D8%B5" alt="الترخيص"></a>
 </p>
 
 ---
 
-## طريقة التشغيل
+## التشغيل
 
-1. افتح **PowerShell كمسؤول**: كليك يمين على زر ابدأ واختر **Terminal (Admin)**
-2. الصق الأمر واضغط Enter:
+افتح **PowerShell كمسؤول** (كليك يمين على زر ابدأ ← **Terminal (Admin)**) والصق:
 
 ```powershell
 irm mr-kateba.github.io/tweak | iex
 ```
 
-لو فتحته بدون صلاحيات المسؤول، البرنامج يطلبها بنفسه.
+أو نزّل الملف من [آخر إصدار](https://github.com/mr-kateba/Blazma-Tweak/releases/latest)، أو ثبّته من [مشغّل Nakhla](https://github.com/mr-kateba/blazma-launcher-releases/releases/latest).
 
 ## وش فيه؟
 
-- **100 تحسين** في 9 أقسام: الألعاب، الأداء، الرام، الخصوصية، الواجهة، الشبكة، التحديثات، الخدمات، الطاقة. كل تحسين له زر تشغيل وإطفاء، ووصف عربي واضح، ودرجة خطورة (آمن، متقدم، خبير).
-- **يعرف حالة جهازك:** أول ما يفتح يقرأ وش المطبّق أصلاً، ويعطيك «مستوى التحسين».
-- **«افحص جهازي»:** يعرف كم رامك، وهل قرصك SSD، وهل جهازك لابتوب، وهل عندك طابعة، ويقترح التحسينات اللي تناسب جهازك بالضبط.
-- **تحسين بضغطة:** ثلاث مستويات جاهزة: أساسي وآمن، للألعاب، أقصى أداء.
-- **التطبيقات الزايدة:** احذف تطبيقات ويندوز المثبتة مسبقاً (Candy Crush، Clipchamp، الأخبار، Teams…) وترجّعها من المتجر متى ما بغيت.
-- **بدء التشغيل:** كل البرامج اللي تشتغل مع الجهاز، تطفيها بضغطة بنفس طريقة مدير المهام، بدون ما ينحذف شي.
-- **صفحة الرام:** تشوف الرام المستخدمة والمعدّلة والاحتياطية (الكاش) والفاضية بشكل حي، وتنظّفها بضغطة، أو تخليه ينظّفها لحاله لما تقل.
-- **الطاقة:** خطط الطاقة، وإضافة خطة «الأداء الأقصى» المخفية في ويندوز، وإعدادات المعالج و USB.
-- **التنظيف:** يفحص الملفات المؤقتة، وكاش التحديثات، وكاش الشيدرز، وملفات الأعطال، وسلة المحذوفات، ويوريك الحجم قبل الحذف.
-- **الشبكة:** قياس البنق، وتغيير DNS (Cloudflare، Google، Quad9، AdGuard)، وإصلاح الشبكة.
-- **النسخ والتراجع:** نقطة استعادة تلقائية قبل أول تعديل، وكل قيمة قديمة محفوظة، وزر يرجّع كل شي مثل ما كان.
-- **صدّر واستورد:** احفظ تحسيناتك في ملف وطبّقها على جهاز ثاني، أو بأمر واحد بدون واجهة.
-- **عربي أو إنجليزي** من زر في القائمة.
+- **100 تحسين** في 9 أقسام (الألعاب، الأداء، الرام، الخصوصية، الواجهة، الشبكة، التحديثات، الخدمات، الطاقة)، كل واحد بزر تشغيل وإطفاء ودرجة خطورة.
+- **«افحص جهازي»:** يقترح التحسينات المناسبة لرامك وقرصك ونوع جهازك.
+- **تحسين بضغطة:** أساسي وآمن، للألعاب، أقصى أداء.
+- **التطبيقات وبدء التشغيل:** احذف تطبيقات ويندوز الزايدة (وترجّعها من المتجر)، وطفّ البرامج اللي تشتغل مع الجهاز بدون حذف.
+- **الرام، الطاقة، التنظيف، الشبكة:** تنظيف الرام بضغطة أو تلقائياً، خطة «الأداء الأقصى»، تنظيف الملفات المؤقتة، DNS وقياس البنق.
+- **النسخ والتراجع:** نقطة استعادة قبل أول تعديل، وزر يرجّع كل شي مثل ما كان.
+- **عربي أو إنجليزي.**
 
 ## أوامر بدون واجهة
 
@@ -52,7 +46,7 @@ $bt = [ScriptBlock]::Create((irm mr-kateba.github.io/tweak))
 & $bt -Preset recommended          # المقترح لجهازك (أو basic / gaming / max)
 & $bt -Apply gaming.dvr,ui.ext     # تحسينات بالاسم
 & $bt -Undo all                    # تراجع عن كل شي
-& $bt -Config my-settings.json     # ملف صدّرته من البرنامج
+& $bt -Config my-settings.json     # ملف صدّرته من البرنامج (يقبل ملفات Blazma Tweak القديمة)
 & $bt -List                        # كل التحسينات وحالتها
 ```
 
@@ -66,46 +60,45 @@ $bt = [ScriptBlock]::Create((irm mr-kateba.github.io/tweak))
     <td align="center"><img src="docs/screenshots/memory_ar.png" alt="الرام"><br>الرام</td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/screenshots/clean_ar.png" alt="التنظيف"><br>التنظيف</td>
-    <td align="center"><img src="docs/screenshots/net_ar.png" alt="الشبكة"><br>الشبكة</td>
-  </tr>
-  <tr>
-    <td align="center"><img src="docs/screenshots/startup_ar.png" alt="بدء التشغيل"><br>بدء التشغيل</td>
     <td align="center"><img src="docs/screenshots/apps_ar.png" alt="التطبيقات"><br>التطبيقات</td>
-  </tr>
-  <tr>
-    <td align="center"><img src="docs/screenshots/power_ar.png" alt="الطاقة"><br>الطاقة</td>
-    <td align="center"><img src="docs/screenshots/backup_ar.png" alt="النسخ والتراجع"><br>النسخ والتراجع</td>
+    <td align="center"><img src="docs/screenshots/clean_ar.png" alt="التنظيف"><br>التنظيف</td>
   </tr>
 </table>
 
-## الأمان
+## الخصوصية والأمان
 
-- كل تعديل يحفظ القيمة القديمة في `%LOCALAPPDATA%\BlazmaTweak\backup.json` قبل ما يغيّرها، والتراجع يرجّعها بالضبط، ويحذف أي مفتاح سجل أنشأه البرنامج.
-- السجل الكامل لكل اللي صار في `%LOCALAPPDATA%\BlazmaTweak\log.txt`.
-- التحسينات «الخبير» تطلب تأكيد قبل التطبيق.
 - البرنامج ما يرسل أي بيانات، وكل الكود مفتوح هنا.
+- كل تعديل يحفظ القيمة القديمة في `%LOCALAPPDATA%\NakhlaTweak\backup.json`، والتراجع يرجّعها بالضبط. السجل في `log.txt` بنفس المجلد.
+- لو كنت تستخدم Blazma Tweak، أول تشغيل **ينسخ** نسخك الاحتياطية وإعداداتك من `%LOCALAPPDATA%\BlazmaTweak` (ما يحذف المجلد القديم)، فالتراجع عن تعديلاتك القديمة يشتغل عادي.
+- التحسينات «الخبير» تطلب تأكيد قبل التطبيق.
 
-## شكر
-
-قائمة التطبيقات الزايدة مستوحاة من [Win11Debloat](https://github.com/Raphire/Win11Debloat)، وبعض التحسينات من [Sophia Script](https://github.com/farag2/Sophia-Script-for-Windows)، والاثنين بترخيص MIT. التفاصيل في [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
-
-## للمطوّرين
+## البناء من المصدر
 
 ```powershell
-./tests/run.ps1                                   # فحوصات (ما تغيّر شي في الجهاز)
-./build.ps1                                       # يبني dist/BlazmaTweak.ps1
-./dist/BlazmaTweak.ps1 -DryRun -NoElevate         # تشغيل تجريبي: يسجّل التعديلات بدل ما يطبّقها
-./dist/BlazmaTweak.ps1 -DryRun -NoElevate -Shot docs/screenshots   # يصوّر كل الصفحات
+./tests/run.ps1                                    # يبني ويفحص (ما يغيّر شي في الجهاز)
+./build.ps1                                        # dist/NakhlaTweak.ps1 + نسخة مطابقة BlazmaTweak.ps1
+./dist/NakhlaTweak.ps1 -DryRun -NoElevate          # تشغيل تجريبي: يسجّل بدل ما يطبّق
+./dist/NakhlaTweak.ps1 -DryRun -NoElevate -Shot shots   # يصوّر كل الصفحات
 ```
 
-- `src/core.ps1`: المحرك (السجل، الخدمات، المهام المجدولة، النسخ الاحتياطي، الرام، التنظيف، الطاقة، الشبكة).
-- `src/main.ps1` و `src/ui.xaml`: الواجهة (WPF).
-- `config/tweaks.json`: التحسينات. كل تحسين فيه قيم السجل أو الخدمات أو المهام، أو سكربت تطبيق وتراجع وفحص.
-- `config/strings.json`: النصوص بالعربي والإنجليزي.
+`src/core.ps1` المحرك، `src/main.ps1` و`src/ui.xaml` الواجهة (WPF)، `config/tweaks.json` التحسينات، `config/strings.json` النصوص.
+
+## الترخيص
+
+MIT. قائمة التطبيقات مستوحاة من [Win11Debloat](https://github.com/Raphire/Win11Debloat) وبعض التحسينات من [Sophia Script](https://github.com/farag2/Sophia-Script-for-Windows) (MIT) — التفاصيل في [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
 </div>
 
 ---
 
-**English:** Blazma Tweak is a free, open-source Windows tuning tool with an Arabic (and English) interface: 100 reversible tweaks, a PC scan that recommends what fits your hardware, built-in app removal, a startup manager, settings export/import and a command line, a live RAM page with one-click and automatic cleaning, power plans, cleanup, DNS and network repair, restore points and full undo. Run `irm mr-kateba.github.io/tweak | iex` in an administrator PowerShell.
+## English
+
+**Nakhla Tweak** (formerly Blazma Tweak) is a free, open-source Windows tuning tool with an Arabic and English interface: 100 reversible tweaks, a PC scan that recommends what fits your hardware, app removal, a startup manager, a live RAM page, power plans, cleanup, DNS and network tools, restore points and full undo. Nothing is sent anywhere.
+
+Run `irm mr-kateba.github.io/tweak | iex` in an administrator PowerShell, or download `NakhlaTweak.ps1` from the [latest release](https://github.com/mr-kateba/Blazma-Tweak/releases/latest) (`BlazmaTweak.ps1` there is the same file, kept for old links).
+
+<p align="center"><img src="docs/screenshots/home_en.png" width="760" alt="Home"></p>
+
+Data lives in `%LOCALAPPDATA%\NakhlaTweak`. On first start it copies `backup.json`, `apps.json` and `settings.json` from `%LOCALAPPDATA%\BlazmaTweak` (the old folder is left as is); if both folders have a backup, they are merged and the older snapshot of each tweak is kept, so undo restores the original values. Settings files exported by Blazma Tweak can still be imported.
+
+Build: `./tests/run.ps1` (builds and checks; changes nothing on the PC). MIT licence.

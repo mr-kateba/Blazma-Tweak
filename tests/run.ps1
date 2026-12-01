@@ -1,4 +1,4 @@
-# Checks for Blazma Tweak. Safe to run on a real PC: nothing is changed outside a throw-away
+# Checks for Nakhla Tweak. Safe to run on a real PC: nothing is changed outside a throw-away
 # HKCU test key and a temporary data folder.
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
@@ -10,8 +10,10 @@ function Check([string]$Name, [bool]$Ok, [string]$Info = '') {
 
 Write-Host '== build'
 & (Join-Path $root 'build.ps1') | Out-Null
-$dist = Join-Path $root 'dist\BlazmaTweak.ps1'
+$dist = Join-Path $root 'dist\NakhlaTweak.ps1'
 Check 'dist exists' (Test-Path $dist)
+$oldDist = Join-Path $root 'dist\BlazmaTweak.ps1'
+Check 'old name BlazmaTweak.ps1 is an identical copy' ((Test-Path $oldDist) -and (Get-FileHash $dist).Hash -eq (Get-FileHash $oldDist).Hash)
 $bytes = [IO.File]::ReadAllBytes($dist)
 Check 'dist is ASCII' (-not ($bytes | Where-Object { $_ -gt 127 } | Select-Object -First 1))
 
@@ -50,7 +52,7 @@ Write-Host '== engine (temporary data folder, HKCU test key)'
 $BTDir = Join-Path $env:TEMP ('bt-test-' + [guid]::NewGuid().ToString('n').Substring(0, 8))
 $BTDryRun = $false
 . (Join-Path $root 'src\core.ps1')
-$testRoot = 'HKCU\Software\BlazmaTweakTest'
+$testRoot = 'HKCU\Software\NakhlaTweakTest'
 Remove-BTRegKey $testRoot
 Set-BTRegValue "$testRoot\Existing" 'Keep' 'DWord' 7
 $fake = [pscustomobject]@{
@@ -86,6 +88,34 @@ Set-BTRegValue "$testRoot" 'Dry' 'DWord' 1
 Check 'dry run writes nothing' (-not (Get-BTRegValue $testRoot 'Dry').KeyExists)
 $BTDryRun = $false
 
+Write-Host '== data from Blazma Tweak (temporary folders)'
+$mRoot = Join-Path $env:TEMP ('bt-mig-' + [guid]::NewGuid().ToString('n').Substring(0, 8))
+$oldD = Join-Path $mRoot 'BlazmaTweak'; $newD = Join-Path $mRoot 'NakhlaTweak'
+New-Item -ItemType Directory -Path $oldD -Force | Out-Null
+$oldBk = '{"a.one":{"time":"2026-01-01T10:00:00","reg":[{"path":"HKCU\\X","name":"v","existed":true,"kind":"DWord","value":1}]},"a.two":{"time":"2026-01-05T10:00:00","reg":[]}}'
+[IO.File]::WriteAllText((Join-Path $oldD 'backup.json'), $oldBk)
+[IO.File]::WriteAllText((Join-Path $oldD 'apps.json'), '[{"match":"Microsoft.BingNews","family":"f"}]')
+[IO.File]::WriteAllText((Join-Path $oldD 'settings.json'), '{"lang":"en","restore":false}')
+$r = @(Sync-BTOldData $oldD $newD)
+Check 'copied backup, apps and settings' ($r.Count -eq 3 -and (Test-Path (Join-Path $newD 'backup.json')) -and (Test-Path (Join-Path $newD 'apps.json')) -and (Test-Path (Join-Path $newD 'settings.json')))
+Check 'old folder untouched' ((Test-Path (Join-Path $oldD 'backup.json')) -and [IO.File]::ReadAllText((Join-Path $oldD 'backup.json')) -eq $oldBk)
+Check 'second start copies nothing' (@(Sync-BTOldData $oldD $newD).Count -eq 0)
+# both have backup.json: the older snapshot of a tweak wins, tweaks only in one side are kept
+[IO.File]::WriteAllText((Join-Path $newD 'backup.json'), '{"a.one":{"time":"2026-03-01T10:00:00","reg":[{"path":"HKCU\\X","name":"v","existed":true,"kind":"DWord","value":0}]},"a.three":{"time":"2026-03-02T10:00:00","reg":[]}}')
+Remove-Item (Join-Path $newD 'migrated.json')
+$r = @(Sync-BTOldData $oldD $newD)
+$BTDirSave = $BTDir; $BTDir = $newD; $mb = Read-BTBackup; $BTDir = $BTDirSave
+Check 'merge keeps the older snapshot' ($mb['a.one'].reg[0].value -eq 1 -and $mb['a.one'].time -eq '2026-01-01T10:00:00')
+Check 'merge keeps tweaks from both sides' ($mb.ContainsKey('a.two') -and $mb.ContainsKey('a.three'))
+Check 'merge leaves a copy of the previous file' (Test-Path (Join-Path $newD 'backup.before-merge.json'))
+# a tweak undone after the merge does not come back on the next start
+$BTDir = $newD; $mb.Remove('a.two'); Save-BTBackup $mb; $BTDir = $BTDirSave
+[void](Sync-BTOldData $oldD $newD)
+$BTDir = $newD; $mb = Read-BTBackup; $BTDir = $BTDirSave
+Check 'undone tweak not brought back' (-not $mb.ContainsKey('a.two'))
+Check 'missing old folder is fine' (@(Sync-BTOldData (Join-Path $mRoot 'nothing') $newD).Count -eq 0)
+Remove-Item $mRoot -Recurse -Force -ErrorAction SilentlyContinue
+
 Write-Host '== read-only checks on this PC'
 $sw = [Diagnostics.Stopwatch]::StartNew()
 $states = @{}
@@ -113,17 +143,23 @@ Check ("apps: {0} in catalog, {1} installed here" -f $ai.Count, @($ai | Where-Ob
 $st = @(Get-BTStartupItems)
 Check ("startup items: {0} ({1} on)" -f $st.Count, @($st | Where-Object Enabled).Count) ($true)
 # startup switch round trip on a fake HKCU entry
-$fakeItem = [pscustomobject]@{ Name = 'BlazmaTweakTestItem'; Hive = 'HKCU'; Approved = 'Run'; Kind = 'reg' }
+$fakeItem = [pscustomobject]@{ Name = 'NakhlaTweakTestItem'; Hive = 'HKCU'; Approved = 'Run'; Kind = 'reg' }
 Set-BTStartupItem $fakeItem $false
-Check 'startup off' (-not (Test-BTStartupEnabled 'HKCU' 'Run' 'BlazmaTweakTestItem'))
+Check 'startup off' (-not (Test-BTStartupEnabled 'HKCU' 'Run' 'NakhlaTweakTestItem'))
 Set-BTStartupItem $fakeItem $true
-Check 'startup on again' (Test-BTStartupEnabled 'HKCU' 'Run' 'BlazmaTweakTestItem')
-Remove-BTRegValue "HKCU\$BTApprovedRoot\Run" 'BlazmaTweakTestItem'
+Check 'startup on again' (Test-BTStartupEnabled 'HKCU' 'Run' 'NakhlaTweakTestItem')
+Remove-BTRegValue "HKCU\$BTApprovedRoot\Run" 'NakhlaTweakTestItem'
 $cfgFile = Join-Path $BTDir 'export.json'
 Export-BTConfig $cfgFile @('gaming.dvr', 'ui.ext')
 Check 'export/import round trip' ((@(Import-BTConfig $cfgFile) -join ',') -eq 'gaming.dvr,ui.ext')
+Check 'export is tagged Nakhla Tweak' ((Get-Content $cfgFile -Raw | ConvertFrom-Json).tool -eq 'Nakhla Tweak')
+[IO.File]::WriteAllText($cfgFile, '{"tool":"Blazma Tweak","version":1,"tweaks":["gaming.dvr"]}')
+Check 'import accepts old Blazma Tweak exports' ((@(Import-BTConfig $cfgFile) -join ',') -eq 'gaming.dvr')
+[IO.File]::WriteAllText($cfgFile, '{"tool":"Other","version":1,"tweaks":["gaming.dvr"]}')
+$bad = $false; try { [void](Import-BTConfig $cfgFile) } catch { $bad = $true }
+Check 'import refuses other files' $bad
 Add-BTMemoryType
-Check 'memory API compiled' ([bool]('BlazmaTweak.Memory' -as [type]))
+Check 'memory API compiled' ([bool]('NakhlaTweak.Memory' -as [type]))
 
 Write-Host '== window'
 Add-Type -AssemblyName PresentationFramework

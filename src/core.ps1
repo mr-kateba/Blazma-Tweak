@@ -1,4 +1,4 @@
-# Blazma Tweak - engine: registry, services, scheduled tasks, backups, memory, cleanup, power, network.
+# Nakhla Tweak - engine: registry, services, scheduled tasks, backups, memory, cleanup, power, network.
 # Loaded into the UI thread and into every background runspace. Keep this file free of UI code.
 # $BTDir (data folder) and $BTDryRun (log instead of writing) are set by the caller.
 
@@ -193,6 +193,64 @@ function New-BTSnapshot($Tweak) {
     [pscustomobject]@{ time = (Get-Date).ToString('s'); reg = $reg; svc = $svc; task = $tsk }
 }
 
+# ------------------------------------------------------------------ data from Blazma Tweak (before the rename)
+# Copies backup.json / apps.json / settings.json from the old folder when the new one lacks them.
+# The old folder is never changed or deleted. When both have backup.json the two are merged and,
+# for a tweak present in both, the OLDER snapshot wins: it holds the values from before any tweak.
+# migrated.json remembers which old backup.json was merged, so undone tweaks don't come back.
+function Get-BTSnapTime($Snap) {
+    $t = [datetime]::MaxValue
+    if ($Snap -and $Snap.time) { try { $t = [datetime]::Parse([string]$Snap.time, [Globalization.CultureInfo]::InvariantCulture) } catch { } }
+    $t
+}
+
+function Sync-BTOldData([string]$OldDir, [string]$NewDir) {
+    if (-not $OldDir -or -not (Test-Path -LiteralPath $OldDir)) { return @() }
+    $done = @()
+    $utf8 = New-Object Text.UTF8Encoding($false)
+    $oldBackup = Join-Path $OldDir 'backup.json'
+    $newBackup = Join-Path $NewDir 'backup.json'
+    $marker = Join-Path $NewDir 'migrated.json'
+    $stamp = $null
+    if (Test-Path -LiteralPath $oldBackup) { $fi = Get-Item -LiteralPath $oldBackup; $stamp = '{0}|{1}' -f $fi.Length, $fi.LastWriteTimeUtc.Ticks }
+    $merged = $null
+    if (Test-Path -LiteralPath $marker) { try { $merged = (Get-Content -LiteralPath $marker -Raw -Encoding UTF8 | ConvertFrom-Json).backup } catch { } }
+    if (-not (Test-Path -LiteralPath $NewDir)) { New-Item -ItemType Directory -Path $NewDir -Force | Out-Null }
+
+    foreach ($f in 'backup.json', 'apps.json', 'settings.json') {
+        $src = Join-Path $OldDir $f; $dst = Join-Path $NewDir $f
+        if ((Test-Path -LiteralPath $src) -and -not (Test-Path -LiteralPath $dst)) {
+            Copy-Item -LiteralPath $src -Destination $dst
+            $done += $f
+        }
+    }
+
+    if ($stamp -and $done -notcontains 'backup.json' -and $merged -ne $stamp) {
+        $old = $null; $new = $null
+        try { $old = Get-Content -LiteralPath $oldBackup -Raw -Encoding UTF8 | ConvertFrom-Json } catch { }
+        try { $new = Get-Content -LiteralPath $newBackup -Raw -Encoding UTF8 | ConvertFrom-Json } catch { }
+        if ($old -and $new) {
+            $h = @{}
+            foreach ($p in $new.PSObject.Properties) { $h[$p.Name] = $p.Value }
+            $changed = $false
+            foreach ($p in $old.PSObject.Properties) {
+                if (-not $h.ContainsKey($p.Name) -or (Get-BTSnapTime $p.Value) -lt (Get-BTSnapTime $h[$p.Name])) { $h[$p.Name] = $p.Value; $changed = $true }
+            }
+            if ($changed) {
+                Copy-Item -LiteralPath $newBackup -Destination (Join-Path $NewDir 'backup.before-merge.json') -Force
+                $o = [ordered]@{}
+                foreach ($k in ($h.Keys | Sort-Object)) { $o[$k] = $h[$k] }
+                [IO.File]::WriteAllText($newBackup, ($o | ConvertTo-Json -Depth 8), $utf8)
+                $done += 'backup.json (merged)'
+            }
+        }
+    }
+    if ($stamp) {
+        [IO.File]::WriteAllText($marker, ([ordered]@{ from = $OldDir; backup = $stamp; time = (Get-Date).ToString('s') } | ConvertTo-Json), $utf8)
+    }
+    $done
+}
+
 # ------------------------------------------------------------------ tweaks
 function Invoke-BTScript([string]$Code) {
     if (-not $Code) { return }
@@ -280,7 +338,7 @@ function Test-BTKeyTreeEmpty($Key) {
     return $true
 }
 
-function New-BTRestorePoint([string]$Description = 'Blazma Tweak') {
+function New-BTRestorePoint([string]$Description = 'Nakhla Tweak') {
     if ($BTDryRun) { Write-BTLog 'DRY restore point'; return $true }
     try {
         # Windows allows one restore point per 24 hours unless this is 0.
@@ -301,11 +359,11 @@ function Restart-BTExplorer {
 
 # ------------------------------------------------------------------ memory
 function Add-BTMemoryType {
-    if ('BlazmaTweak.Memory' -as [type]) { return }
+    if ('NakhlaTweak.Memory' -as [type]) { return }
     Add-Type -TypeDefinition @"
 using System;
 using System.Runtime.InteropServices;
-namespace BlazmaTweak {
+namespace NakhlaTweak {
     public static class Memory {
         [DllImport("ntdll.dll")] static extern int NtSetSystemInformation(int infoClass, IntPtr info, int length);
         [DllImport("advapi32.dll", SetLastError = true)] static extern bool OpenProcessToken(IntPtr process, uint access, out IntPtr token);
@@ -362,9 +420,9 @@ function Invoke-BTMemoryClean([switch]$WorkingSets) {
     if ($BTDryRun) { Write-BTLog 'DRY memory clean'; return 0 }
     Add-BTMemoryType
     $before = (Get-BTMemory).Free
-    if ($WorkingSets) { [void][BlazmaTweak.Memory]::Command(2) }
-    [void][BlazmaTweak.Memory]::Command(3)
-    $r = [BlazmaTweak.Memory]::Command(4)
+    if ($WorkingSets) { [void][NakhlaTweak.Memory]::Command(2) }
+    [void][NakhlaTweak.Memory]::Command(3)
+    $r = [NakhlaTweak.Memory]::Command(4)
     Start-Sleep -Milliseconds 300
     $after = (Get-BTMemory).Free
     Write-BTLog ("memory clean status=0x{0:x} freed={1:n0} MB" -f $r, (($after - $before) / 1MB))
@@ -459,13 +517,13 @@ function Get-BTPowerPlans {
 }
 
 function Add-BTUltimatePlan {
-    $existing = Get-BTPowerPlans | Where-Object { $_.Name -like 'Blazma*' } | Select-Object -First 1
+    $existing = Get-BTPowerPlans | Where-Object { $_.Name -like 'Nakhla*' -or $_.Name -like 'Blazma*' } | Select-Object -First 1
     if ($existing) { if (-not $BTDryRun) { powercfg /setactive $existing.Guid | Out-Null }; return $existing.Guid }
     if ($BTDryRun) { Write-BTLog 'DRY ultimate plan'; return $null }
     $out = powercfg /duplicatescheme $script:BTUltimateGuid
     if (($out -join ' ') -match '([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})') {
         $g = $Matches[1]
-        powercfg /changename $g 'Blazma Ultimate' 'Maximum performance plan added by Blazma Tweak' | Out-Null
+        powercfg /changename $g 'Nakhla Ultimate' 'Maximum performance plan added by Nakhla Tweak' | Out-Null
         powercfg /setactive $g | Out-Null
         Write-BTLog "ultimate plan $g"
         return $g
@@ -730,12 +788,13 @@ function Set-BTStartupItem($Item, [bool]$Enabled) {
 
 # ------------------------------------------------------------------ export / import
 function Export-BTConfig([string]$Path, [string[]]$Ids) {
-    $o = [ordered]@{ tool = 'Blazma Tweak'; version = 1; created = (Get-Date).ToString('s'); tweaks = @($Ids) }
+    $o = [ordered]@{ tool = 'Nakhla Tweak'; version = 1; created = (Get-Date).ToString('s'); tweaks = @($Ids) }
     [IO.File]::WriteAllText($Path, ($o | ConvertTo-Json -Depth 4), (New-Object Text.UTF8Encoding($false)))
 }
 
 function Import-BTConfig([string]$Path) {
     $o = Get-Content -LiteralPath $Path -Raw -Encoding UTF8 | ConvertFrom-Json
-    if ($o.tool -ne 'Blazma Tweak' -or -not $o.tweaks) { throw 'Not a Blazma Tweak settings file.' }
+    # files exported before the rename say 'Blazma Tweak'
+    if ('Nakhla Tweak', 'Blazma Tweak' -notcontains $o.tool -or -not $o.tweaks) { throw 'Not a Nakhla Tweak settings file.' }
     @($o.tweaks)
 }

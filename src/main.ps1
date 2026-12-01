@@ -1,4 +1,4 @@
-# Blazma Tweak - Arabic Windows tweaking tool by kateba (https://github.com/mr-kateba/Blazma-Tweak). MIT licence.
+# Nakhla Tweak (formerly Blazma Tweak) - Arabic Windows tweaking tool by kateba (https://github.com/mr-kateba/Blazma-Tweak). MIT licence.
 param(
     [switch]$NoElevate,
     [switch]$DryRun,
@@ -12,8 +12,8 @@ param(
     [switch]$List
 )
 
-$BTVersion = '0.2.0'
-$BTReleaseUrl = 'https://github.com/mr-kateba/Blazma-Tweak/releases/latest/download/BlazmaTweak.ps1'
+$BTVersion = '0.3.0'
+$BTReleaseUrl = 'https://github.com/mr-kateba/Blazma-Tweak/releases/latest/download/NakhlaTweak.ps1'
 
 # ------------------------------------------------------------------ start-up: STA + administrator
 $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
@@ -30,7 +30,7 @@ if ((-not $isAdmin -and -not $NoElevate -and -not $DryRun -and -not $List) -or (
     if ($self) { $argLine = "$keep-NoProfile -ExecutionPolicy Bypass -STA -File `"$self`" $($extra -join ' ')" }
     else { $argLine = "$keep-NoProfile -ExecutionPolicy Bypass -STA -Command `"& ([ScriptBlock]::Create((Invoke-RestMethod '$BTReleaseUrl'))) $($extra -join ' ')`"" }
     $verb = if ($isAdmin -or $NoElevate -or $DryRun) { 'Open' } else { 'RunAs' }
-    try { Start-Process powershell.exe -Verb $verb -ArgumentList $argLine } catch { Write-Host 'Blazma Tweak needs administrator rights.' -ForegroundColor Yellow }
+    try { Start-Process powershell.exe -Verb $verb -ArgumentList $argLine } catch { Write-Host 'Nakhla Tweak needs administrator rights.' -ForegroundColor Yellow }
     return
 }
 
@@ -44,9 +44,15 @@ if (-not $BTCoreText) {
     $BTAppsJson = [IO.File]::ReadAllText((Join-Path $root 'config\apps.json'))
 }
 
-$BTDir = Join-Path $env:LOCALAPPDATA 'BlazmaTweak'
+# NAKHLA_TWEAK_DATA points the data folder somewhere else (tests, screenshots).
+$BTDir = if ($env:NAKHLA_TWEAK_DATA) { $env:NAKHLA_TWEAK_DATA } else { Join-Path $env:LOCALAPPDATA 'NakhlaTweak' }
+$BTOldDir = if ($env:NAKHLA_TWEAK_DATA) { $env:NAKHLA_TWEAK_OLD_DATA } else { Join-Path $env:LOCALAPPDATA 'BlazmaTweak' }
 $BTDryRun = [bool]$DryRun
 . ([scriptblock]::Create($BTCoreText))
+if (-not $BTDryRun) {
+    try { $moved = @(Sync-BTOldData $BTOldDir $BTDir); if ($moved.Count) { Write-BTLog "copied from $BTOldDir`: $($moved -join ', ')" } }
+    catch { Write-BTLog "could not copy data from $BTOldDir`: $_" }
+}
 $Tweaks = @(($BTTweaksJson | ConvertFrom-Json).tweaks)
 $AppCatalog = @(($BTAppsJson | ConvertFrom-Json).apps)
 
@@ -57,7 +63,7 @@ if ($headless) {
         foreach ($i in $ids2) { if (-not ($Tweaks | Where-Object id -eq $i)) { Write-Host "  unknown tweak: $i" -ForegroundColor Yellow } }
         @($Tweaks | Where-Object { $ids2 -contains $_.id })
     }
-    Write-Host "Blazma Tweak $BTVersion$(if ($BTDryRun) { '  (dry run: nothing is changed)' })" -ForegroundColor DarkYellow
+    Write-Host "Nakhla Tweak $BTVersion$(if ($BTDryRun) { '  (dry run: nothing is changed)' })" -ForegroundColor DarkYellow
     if ($List) {
         foreach ($t in $Tweaks) { '{0,-22} {1,-4} {2,-9} {3}' -f $t.id, (Get-BTTweakState $t), $t.risk, $t.en.name }
         return
@@ -75,7 +81,7 @@ if ($headless) {
         $todo = if (@($Undo) -contains 'all') { $b = Read-BTBackup; @($Tweaks | Where-Object { $b.ContainsKey($_.id) }) } else { Find-Tweaks $Undo }
     }
     $todo = @($todo | Sort-Object id -Unique)
-    if ($mode -eq 'apply' -and -not $BTDryRun) { Write-Host 'Creating a restore point...'; [void](New-BTRestorePoint 'Blazma Tweak') }
+    if ($mode -eq 'apply' -and -not $BTDryRun) { Write-Host 'Creating a restore point...'; [void](New-BTRestorePoint 'Nakhla Tweak') }
     $n = 0
     foreach ($t in $todo) {
         $n++
@@ -191,15 +197,15 @@ function Hide-Busy { $script:Busy = $false; $ui.Busy.Visibility = 'Collapsed' }
 
 function Ask([string]$Text) {
     $opt = if ($Settings.lang -eq 'ar') { [Windows.MessageBoxOptions]::RtlReading -bor [Windows.MessageBoxOptions]::RightAlign } else { [Windows.MessageBoxOptions]::None }
-    [Windows.MessageBox]::Show($win, $Text, 'Blazma Tweak', 'YesNo', 'Question', 'No', $opt) -eq 'Yes'
+    [Windows.MessageBox]::Show($win, $Text, 'Nakhla Tweak', 'YesNo', 'Question', 'No', $opt) -eq 'Yes'
 }
 
 # ------------------------------------------------------------------ tweak cards
-$RiskColor = @{ safe = '#34D399'; advanced = '#FFB300'; expert = '#FF5252' }
+$RiskColor = @{ safe = '#4CC38A'; advanced = '#FF9F1A'; expert = '#FF5A4E' }
 
 function New-Badge([string]$Text, [string]$Color) {
     $b = New-Object Windows.Controls.Border
-    $b.CornerRadius = 6; $b.Padding = '8,2'; $b.Margin = '0,0,6,0'
+    $b.CornerRadius = 2; $b.Padding = '8,2'; $b.Margin = '0,0,6,0'
     $c = [Windows.Media.ColorConverter]::ConvertFromString($Color)
     $b.Background = New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromArgb(36, $c.R, $c.G, $c.B))
     $t = New-Object Windows.Controls.TextBlock
@@ -222,11 +228,11 @@ function New-TweakCard($Tweak) {
     $desc.Text = TD $Tweak; $desc.Foreground = $win.FindResource('Muted'); $desc.Margin = '0,4,0,8'
     $tags = New-Object Windows.Controls.WrapPanel
     [void]$tags.Children.Add((New-Badge (S "risk.$($Tweak.risk)") $RiskColor[$Tweak.risk]))
-    [void]$tags.Children.Add((New-Badge (S "cat.$($Tweak.cat)") '#A0A0AB'))
-    if ($script:Pc -and (Test-BTRecommended $Tweak $script:Pc)) { [void]$tags.Children.Add((New-Badge (S 'scan.badge') '#FF6D00')) }
-    if ($Tweak.restart -eq 'reboot') { [void]$tags.Children.Add((New-Badge (S 'need.reboot') '#5B6CFF')) }
-    if ($Tweak.restart -eq 'explorer') { [void]$tags.Children.Add((New-Badge (S 'need.explorer') '#5B6CFF')) }
-    $partial = New-Badge (S 'partial') '#FFB300'; $partial.Visibility = 'Collapsed'
+    [void]$tags.Children.Add((New-Badge (S "cat.$($Tweak.cat)") '#A6A6A0'))
+    if ($script:Pc -and (Test-BTRecommended $Tweak $script:Pc)) { [void]$tags.Children.Add((New-Badge (S 'scan.badge') '#F5C518')) }
+    if ($Tweak.restart -eq 'reboot') { [void]$tags.Children.Add((New-Badge (S 'need.reboot') '#A6A6A0')) }
+    if ($Tweak.restart -eq 'explorer') { [void]$tags.Children.Add((New-Badge (S 'need.explorer') '#A6A6A0')) }
+    $partial = New-Badge (S 'partial') '#FF9F1A'; $partial.Visibility = 'Collapsed'
     [void]$tags.Children.Add($partial)
     [void]$text.Children.Add($title); [void]$text.Children.Add($desc); [void]$text.Children.Add($tags)
     [Windows.Controls.Grid]::SetColumn($text, 0)
@@ -276,7 +282,7 @@ function Invoke-TweakChange($List, [bool]$Apply, [string]$DoneText) {
     Start-Job2 {
         param($a, $sync)
         $out = @{ States = @{}; Point = $null; Errors = @(); Apply = $a.Apply; DoneText = $a.DoneText; Ids = @($a.List | ForEach-Object { $_.id }) }
-        if ($a.Point) { $sync.Progress = $a.PointText; $out.Point = New-BTRestorePoint 'Blazma Tweak' }
+        if ($a.Point) { $sync.Progress = $a.PointText; $out.Point = New-BTRestorePoint 'Nakhla Tweak' }
         $i = 0
         foreach ($t in $a.List) {
             $i++
@@ -376,13 +382,13 @@ function Update-Summary {
 $PresetCards = [ordered]@{}
 function Build-Presets {
     $ui.PresetGrid.Children.Clear(); $PresetCards.Clear()
-    $accent = @{ basic = '#34D399'; gaming = '#FF6D00'; max = '#FF5252' }
+    $accent = @{ basic = '#4CC38A'; gaming = '#F5C518'; max = '#FF5A4E' }
     $i = 0
     foreach ($p in 'basic', 'gaming', 'max') {
         $card = New-Object Windows.Controls.Border
         $card.Style = $win.FindResource('Card'); $card.Margin = $(if ($i -eq 0) { '0,0,8,0' } elseif ($i -eq 2) { '8,0,0,0' } else { '8,0,8,0' })
         $sp = New-Object Windows.Controls.DockPanel
-        $bar = New-Object Windows.Controls.Border; $bar.Height = 3; $bar.Width = 34; $bar.CornerRadius = 2; $bar.Background = Brush $accent[$p]; $bar.HorizontalAlignment = 'Left'; $bar.Margin = '0,0,0,12'
+        $bar = New-Object Windows.Controls.Border; $bar.Height = 3; $bar.Width = 34; $bar.CornerRadius = 0; $bar.Background = Brush $accent[$p]; $bar.HorizontalAlignment = 'Left'; $bar.Margin = '0,0,0,12'
         [Windows.Controls.DockPanel]::SetDock($bar, 'Top')
         $title = New-Object Windows.Controls.TextBlock; $title.Text = S "preset.$p"; $title.FontSize = 16; $title.FontWeight = 'SemiBold'
         [Windows.Controls.DockPanel]::SetDock($title, 'Top')
@@ -448,7 +454,7 @@ function Update-Memory {
     try { $m = Get-BTMemory } catch { return }
     $pct = [math]::Round(100 * ($m.Total - $m.Available) / $m.Total)
     $ui.TxtMemPct.Text = "$pct%"
-    $ui.TxtMemPct.Foreground = Brush $(if ($pct -ge 85) { '#FF5252' } elseif ($pct -ge 70) { '#FFB300' } else { '#F2F2F5' })
+    $ui.TxtMemPct.Foreground = Brush $(if ($pct -ge 85) { '#FF5A4E' } elseif ($pct -ge 70) { '#FF9F1A' } else { '#F3F3F0' })
     $ui.TxtMemUsed.Text = '{0} {1}' -f (Size ($m.Total - $m.Available)), (F 'mem.of' (Size $m.Total))
     $ui.TxtMemComp.Text = F 'mem.compressed' (Size $m.Compressed)
     $cols = $ui.MemBar.ColumnDefinitions
@@ -484,7 +490,7 @@ function Load-Plans {
         $row.BorderBrush = $win.FindResource('Line'); $row.BorderThickness = '0,1,0,0'; $row.Padding = '2,10'
         $dp = New-Object Windows.Controls.DockPanel
         if ($p.Active) {
-            $b = New-Badge (S 'power.active') '#34D399'; [Windows.Controls.DockPanel]::SetDock($b, 'Right'); $b.HorizontalAlignment = 'Right'; [void]$dp.Children.Add($b)
+            $b = New-Badge (S 'power.active') '#4CC38A'; [Windows.Controls.DockPanel]::SetDock($b, 'Right'); $b.HorizontalAlignment = 'Right'; [void]$dp.Children.Add($b)
         } else {
             $btn = New-Object Windows.Controls.Button; $btn.Style = $win.FindResource('Btn'); $btn.Padding = '12,4'; $btn.Content = S 'power.use'; $btn.Tag = $p.Guid
             [Windows.Controls.DockPanel]::SetDock($btn, 'Right'); $btn.HorizontalAlignment = 'Right'
@@ -752,7 +758,7 @@ function Update-Cli {
 }
 function Export-Settings {
     $dlg = New-Object Microsoft.Win32.SaveFileDialog
-    $dlg.FileName = 'BlazmaTweak-{0:yyyy-MM-dd}.json' -f (Get-Date); $dlg.Filter = "$(S 'file.filter') (*.json)|*.json"
+    $dlg.FileName = 'NakhlaTweak-{0:yyyy-MM-dd}.json' -f (Get-Date); $dlg.Filter = "$(S 'file.filter') (*.json)|*.json"
     if (-not $dlg.ShowDialog($win)) { return }
     $ids = Get-AppliedIds
     Export-BTConfig $dlg.FileName $ids
@@ -829,7 +835,7 @@ $ui.BtnNetReset.Add_Click({
 })
 $ui.BtnRestorePoint.Add_Click({
     Show-Busy (S 'status.rp')
-    Start-Job2 { param($a, $sync) New-BTRestorePoint 'Blazma Tweak' } $null {
+    Start-Job2 { param($a, $sync) New-BTRestorePoint 'Nakhla Tweak' } $null {
         param($r, $err) Hide-Busy
         if (@($r)[0] -eq $true) { $script:RestoreDone = $true; Set-Status (S 'status.rpOk') } else { Set-Status (S 'status.rpFail') }
     }
@@ -918,5 +924,6 @@ $win.Add_ContentRendered({
         if ($Shot) { $ShotTimer.Start() }
     } catch { Write-BTLog "start error: $_ $($_.InvocationInfo.PositionMessage)" }
 })
+if ($Shot) { $win.WindowStartupLocation = 'Manual'; $win.Left = -32000; $win.Top = -32000; $win.ShowInTaskbar = $false; $win.ShowActivated = $false }
 Write-BTLog "start v$BTVersion admin=$isAdmin dry=$BTDryRun"
 [void]$win.ShowDialog()

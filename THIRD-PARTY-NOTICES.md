@@ -1,6 +1,6 @@
 # Third-party notices
 
-Blazma Tweak does not include code from other projects. Two MIT-licensed projects were used as references:
+Nakhla Tweak (formerly Blazma Tweak) does not include code from other projects. Two MIT-licensed projects were used as references:
 
 - **Win11Debloat** by Raphire — https://github.com/Raphire/Win11Debloat — the list of built-in apps offered for removal (`config/apps.json`).
 - **Sophia Script for Windows** by farag2 (Dmitry Nefedov) — https://github.com/farag2/Sophia-Script-for-Windows — reference for several registry settings in `config/tweaks.json`.

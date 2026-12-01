@@ -1,4 +1,4 @@
-# Builds dist/BlazmaTweak.ps1: one ASCII-only script with the engine, window and data embedded,
+# Builds dist/NakhlaTweak.ps1 (and an identical dist/BlazmaTweak.ps1 for old links): one ASCII-only script with the engine, window and data embedded,
 # so it runs the same from `irm ... | iex` (Windows PowerShell reads scripts with the legacy code page).
 param([switch]$Run)
 
@@ -46,8 +46,10 @@ Assert-Ascii 'dist' $out
 
 $dist = Join-Path $root 'dist'
 if (-not (Test-Path $dist)) { New-Item -ItemType Directory -Path $dist | Out-Null }
-$file = Join-Path $dist 'BlazmaTweak.ps1'
+$file = Join-Path $dist 'NakhlaTweak.ps1'
 [IO.File]::WriteAllText($file, $out, [Text.Encoding]::ASCII)
+# old name: irm links and the site's `tweak` launcher still download BlazmaTweak.ps1
+[IO.File]::WriteAllText((Join-Path $dist 'BlazmaTweak.ps1'), $out, [Text.Encoding]::ASCII)
 '{0}  {1:n0} KB' -f $file, ((Get-Item $file).Length / 1KB)
 
 if ($Run) { & powershell.exe -NoProfile -ExecutionPolicy Bypass -STA -File $file }

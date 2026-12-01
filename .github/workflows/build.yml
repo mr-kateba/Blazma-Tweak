@@ -21,8 +21,10 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: BlazmaTweak
-          path: dist/BlazmaTweak.ps1
+          name: NakhlaTweak
+          path: |
+            dist/NakhlaTweak.ps1
+            dist/BlazmaTweak.ps1
 
       - name: Release
         if: startsWith(github.ref, 'refs/tags/v')
@@ -32,5 +34,7 @@ jobs:
         run: |
           $tag = '${{ github.ref_name }}'
           $notes = Join-Path 'docs/releases' "$tag.md"
-          if (Test-Path $notes) { gh release create $tag dist/BlazmaTweak.ps1 --title "Blazma Tweak $tag" --notes-file $notes }
-          else { gh release create $tag dist/BlazmaTweak.ps1 --title "Blazma Tweak $tag" --generate-notes }
+          # BlazmaTweak.ps1 is an identical copy for links made before the rename
+          $files = 'dist/NakhlaTweak.ps1', 'dist/BlazmaTweak.ps1'
+          if (Test-Path $notes) { gh release create $tag @files --title "Nakhla Tweak $tag" --notes-file $notes }
+          else { gh release create $tag @files --title "Nakhla Tweak $tag" --generate-notes }
