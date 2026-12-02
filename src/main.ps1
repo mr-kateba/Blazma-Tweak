@@ -12,7 +12,7 @@ param(
     [switch]$List
 )
 
-$BTVersion = '0.3.1'
+$BTVersion = '0.3.2'
 $BTReleaseUrl = 'https://github.com/mr-kateba/Blazma-Tweak/releases/latest/download/NakhlaTweak.ps1'
 
 # ---- Nakhla start-up window: a small branded window while the tool loads, so no console shows.
@@ -62,6 +62,9 @@ function Start-NakhlaSplash {
             # Tests show it off-screen.
             if ($env:NAKHLA_SPLASH_OFFSCREEN) { $w.WindowStartupLocation = 'Manual'; $w.Left = -32000; $w.Top = -32000; $w.ShowInTaskbar = $false; $w.ShowActivated = $false }
             if ($sp.Closed) { return }
+            # Never left behind: it closes itself if the tool never opens.
+            $t = New-Object Windows.Threading.DispatcherTimer; $t.Interval = [TimeSpan]::FromSeconds(90)
+            $t.Add_Tick({ $t.Stop(); $w.Close() }); $t.Start()
             try { [void]$w.ShowDialog() } catch { }
         })
         $sp.PS = $ps; $sp.Async = $ps.BeginInvoke()
@@ -152,7 +155,6 @@ if ((-not $isAdmin -and -not $NoElevate -and -not $DryRun -and -not $List) -or (
 
 # The start-up window, also when the tool was started from an administrator console.
 if (-not $headless -and -not $Shot -and -not $global:NakhlaSplash) { $global:NakhlaSplash = Start-NakhlaSplash 'Nakhla Tweak' }
-trap { Close-NakhlaSplash $global:NakhlaSplash; if ($env:NAKHLA_HEADLESS -and -not $global:NakhlaErrorShown) { $global:NakhlaErrorShown = $true; Show-NakhlaError 'Nakhla Tweak' ($_ | Out-String) }; break }
 
 # ------------------------------------------------------------------ parts (embedded by build.ps1, read from disk when running the sources)
 if (-not $BTCoreText) {
